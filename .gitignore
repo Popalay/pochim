@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+!.env.example
+private/
+*.seed.sql
+*.raw
+test-results/
+playwright-report/

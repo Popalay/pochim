@@ -1,0 +1,6 @@
+{
+ "name":"pochim","version":"0.1.0","private":true,"type":"module",
+ "scripts":{"dev":"vite","build":"tsc --noEmit && vite build","test":"vitest run","test:e2e":"playwright test","worker:dev":"npm run build && wrangler dev","db:migrate":"wrangler d1 migrations apply DB --local","deploy":"npm run build && wrangler deploy"},
+ "dependencies":{"hono":"^4","react":"^19","react-dom":"^19","zod":"^4"},
+ "devDependencies":{"@cloudflare/workers-types":"^4","@playwright/test":"^1","@types/node":"^24","@types/react":"^19","@types/react-dom":"^19","typescript":"^5","vite":"^7","vitest":"^3","wrangler":"^4"}
+}
