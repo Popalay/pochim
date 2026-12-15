@@ -8,7 +8,7 @@ import worker from '../server/index';
 import type {Env} from '../server/env';
 const dist=resolve('dist');
 const html=readFileSync(resolve(dist,'index.html'));
-const assetTypes:Record<string,string>={'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const assetTypes:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 
 test.beforeEach(async({page})=>{
  const db=new DatabaseSync(':memory:');
