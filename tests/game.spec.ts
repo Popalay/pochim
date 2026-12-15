@@ -28,14 +28,14 @@ test.beforeEach(async({page})=>{
  const env={DB:binding,SESSION_SECRET:'test-key-exclusively-for-this-browser-setup',ADMIN_TOKEN:'test-editor-secret-never-for-production'} as unknown as Env;
  await page.route('https://pochim.test/**',async route=>{
    const req=route.request(),u=new URL(req.url());
-   if(u.pathname.startsWith('/api/')||u.pathname==='/health'){
+   if(u.pathname.startsWith('/api/')||u.pathname==='/health'||u.pathname==='/stats'){
      const headers=await req.allHeaders();
      const response=await worker.fetch(new Request(req.url(),{method:req.method(),headers,body:req.postData()??undefined}),env,{} as ExecutionContext);
      await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers.entries()),body:await response.text()});
    }else if(u.pathname==='/'||u.pathname.startsWith('/edition/')){
      await route.fulfill({body:html,contentType:'text/html; charset=utf-8'});
    }else{
-     const file=resolve(dist,'.'+u.pathname);
+     const file=resolve(dist,u.pathname==='/privacy'?'privacy.html':'.'+u.pathname);
      if(!file.startsWith(dist+'/'))return route.fulfill({status:404});
      try {await route.fulfill({body:readFileSync(file),contentType:assetTypes[extname(file)]??'application/octet-stream'});}
      catch {await route.fulfill({status:404});}
@@ -125,4 +125,14 @@ test('toolbar icons and tap targets have one size at a narrow width',async({page
   }));
   expect(rects).toEqual([[44,44,20,20],[44,44,20,20],[44,44,20,20]]);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('privacy is public and anonymous statistics access is denied',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('link',{name:'Приватність'}).click();
+  await expect(page.getByRole('heading',{name:'Політика приватності'})).toBeVisible();
+  await expect(page.getByText('contact@popalay.com')).toBeVisible();
+  const response=await page.goto('/stats');
+  expect(response?.status()).toBe(404); // the test environment has no Cloudflare Access bindings
+  await expect(page.getByRole('table')).toHaveCount(0);
 });

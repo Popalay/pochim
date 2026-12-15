@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from './env';
 import { game } from './game';
+import { stats } from './stats';
 import { editor, publishDue, kyivDate } from './editor';
 import { runIngest } from './ingest';
 
@@ -8,7 +9,7 @@ const app = new Hono<{Bindings:Env}>();
 app.use('*', async (c,next)=>{
   await next();
   c.header('X-Content-Type-Options','nosniff');
-  c.header('Referrer-Policy','strict-origin-when-cross-origin');
+  c.header('Referrer-Policy',c.req.path==='/stats'?'no-referrer':'strict-origin-when-cross-origin');
   c.header('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   c.header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");
   if (c.req.path.startsWith('/api/') || c.req.path==='/health') c.header('Cache-Control','private, no-store');
@@ -29,6 +30,7 @@ app.use('/api/game/today',async(c,next)=>{
   if(r) await publishDue(c.env);
   return next();
 });
+app.route('/',stats);
 app.route('/',editor);
 app.route('/',game);
 app.all('/api/*',c=>c.json({error:'Не знайдено'},404));

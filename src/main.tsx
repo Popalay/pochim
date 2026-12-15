@@ -160,7 +160,7 @@ function App(){
       <div className="receipt-end" aria-hidden="true"><span></span><b>№ {edition?String(edition.number).padStart(3,'0'):'—'}</b></div>
       <p className="notice" role="status">{!modal&&notice}</p>
     </main>
-    <footer><span>Дані Prozorro</span><span>Новий випуск опівночі за Києвом</span></footer>
+    <footer><span>Дані Prozorro</span><span>Новий випуск опівночі за Києвом</span><a href="/privacy">Приватність</a></footer>
     <dialog ref={dialog} onCancel={e=>{e.preventDefault();setModal(null);}} aria-labelledby="dialog-title" onKeyDown={e=>{
       if(e.key!=='Tab')return;
       const controls=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], select:not([disabled])')).filter(el=>el.getClientRects().length>0);
