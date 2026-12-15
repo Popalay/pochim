@@ -18,9 +18,14 @@ test.beforeEach(async({page})=>{
  function stmt(sql:string,values:SQLInputValue[]=[]){
    return {bind:(...v:SQLInputValue[])=>stmt(sql,v),first:async()=>db.prepare(sql).get(...values)??null,
    all:async()=>({results:db.prepare(sql).all(...values)}),
-   run:async()=>{const r=db.prepare(sql).run(...values);return {meta:{changes:r.changes}};}};
+   run:()=>{const r=db.prepare(sql).run(...values);return {meta:{changes:r.changes}};}};
  }
- const env={DB:{prepare:stmt},SESSION_SECRET:'test-key-exclusively-for-this-browser-setup',ADMIN_TOKEN:'test-editor-secret-never-for-production'} as unknown as Env;
+ const binding={prepare:stmt,batch:async(queries:ReturnType<typeof stmt>[])=>{
+   db.exec('BEGIN');
+   try {const result=queries.map(q=>q.run());db.exec('COMMIT');return result;}
+   catch(error){db.exec('ROLLBACK');throw error;}
+ }};
+ const env={DB:binding,SESSION_SECRET:'test-key-exclusively-for-this-browser-setup',ADMIN_TOKEN:'test-editor-secret-never-for-production'} as unknown as Env;
  await page.route('https://pochim.test/**',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(u.pathname.startsWith('/api/')||u.pathname==='/health'){
@@ -71,4 +76,53 @@ test('help and theme are available by keyboard and no horizontal overflow',async
   await page.getByRole('button',{name:'Змінити тему'}).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme',theme??'');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('dialog focus returns to its own trigger and game transitions focus the next heading',async({page})=>{
+  await page.goto('/');
+  const help=page.getByRole('button',{name:'Правила гри'});
+  const stats=page.getByRole('button',{name:'Статистика'});
+  const dialog=page.getByRole('dialog');
+  await help.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('heading',{name:'Як грати'})).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect.poll(()=>page.evaluate(()=>!!document.activeElement?.closest('dialog[open]'))).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.getByRole('button',{name:'Закрити'})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(help).toBeFocused();
+  await stats.click();
+  await expect(dialog.getByRole('heading',{name:'Твоя статистика'})).toBeFocused();
+  await dialog.getByRole('button',{name:'Закрити'}).click();
+  await expect(stats).toBeFocused();
+
+  await page.getByRole('button',{name:'До гри'}).click();
+  await expect(page.getByRole('heading',{name:'Тестовий товар 1'})).toBeFocused();
+  const guess=page.getByLabel('Твоя оцінка всього договору');
+  await page.getByRole('button',{name:'Перевірити суму'}).click();
+  await expect(guess).toBeFocused();
+  await expect(guess).toHaveAttribute('aria-invalid','true');
+  await guess.fill('1000');
+  await guess.press('Enter');
+  await expect(page.getByRole('heading',{name:'Сума договору'})).toBeFocused();
+  const report=page.getByRole('button',{name:'Повідомити про помилку'});
+  await report.click();
+  await expect(dialog.getByRole('textbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(report).toBeFocused();
+  await page.getByRole('button',{name:'Наступне запитання'}).click();
+  await expect(page.getByRole('heading',{name:'Тестовий товар 2'})).toBeFocused();
+});
+
+test('toolbar icons and tap targets have one size at a narrow width',async({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await page.goto('/');
+  const rects=await page.locator('.bar button').evaluateAll(buttons=>buttons.map(button=>{
+    const hit=button.getBoundingClientRect(),icon=button.querySelector('svg')!.getBoundingClientRect();
+    return [hit.width,hit.height,icon.width,icon.height];
+  }));
+  expect(rects).toEqual([[44,44,20,20],[44,44,20,20],[44,44,20,20]]);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

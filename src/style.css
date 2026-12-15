@@ -17,3 +17,15 @@ dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);bor
 :root[data-theme=dark]{--accent:#9cc2ff;--button:#a8c8ff;--button-ink:#0b2350;--flagBlue:#72a7ff;--flagYellow:#f7d348;--key:#293043}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--accent:#9cc2ff;--button:#a8c8ff;--button-ink:#0b2350;--flagBlue:#72a7ff;--flagYellow:#f7d348;--key:#293043}}
 .brand span{display:inline-block;background:var(--flagYellow);color:#143566;border-radius:3px;font-size:.76em;padding:.02em .12em .04em;margin-left:.15em;vertical-align:.09em}.brand{color:var(--flagBlue)}.progress .current{border-color:var(--accent);color:var(--accent)}
+
+/* One icon scale, consistent tap targets, and focus rings within the modal edge. */
+.icon{display:block;inline-size:20px;block-size:20px;flex:0 0 20px}
+.bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.bar button,.close{display:grid;place-items:center;inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px;padding:0;border:0;border-radius:8px;font-size:inherit}
+.bar nav{align-items:center;gap:2px}
+.close:hover{background:var(--key)}
+.close:focus-visible{outline-offset:0}
+.source{max-inline-size:100%;overflow-wrap:anywhere}
+.source .icon{inline-size:18px;block-size:18px;flex-basis:18px}
+dialog{max-inline-size:calc(100% - 24px);max-block-size:calc(100dvh - 24px);overscroll-behavior:contain}
+@media(max-width:360px){.bar{padding-inline:8px}}
